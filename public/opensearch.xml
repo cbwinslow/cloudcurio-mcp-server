@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>MCP Registry Mirror</ShortName>
+  <Description>Search MCP servers by slug via the mirror API.</Description>
+  <Url type="application/json" template="https://<your-domain>/api/mcp/servers/{searchTerms}.json"/>
+  <InputEncoding>UTF-8</InputEncoding>
+</OpenSearchDescription>
