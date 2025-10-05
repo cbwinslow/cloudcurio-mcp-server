@@ -1,0 +1,32 @@
+name: "mixtral-instruct"
+backend: "llama-cpp"
+parameters:
+  model: "TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF/mixtral-8x7b-instruct-v0.1.Q4_K_M.gguf"
+  top_p: 0.95
+  top_k: 40
+  temperature: 0.7
+  repeat_penalty: 1.1
+context_size: 4096
+template:
+  chat_message: |
+    {{if .System}}<s>[INST] {{.System}} [/INST]</s>{{end}}
+    [INST] {{.Input}} [/INST]
+  completion: |
+    [INST] {{.Input}} [/INST]
+  rag: |
+    [INST]
+    Use the following context to answer the question:
+    {{.Input}}
+    [/INST]
+gpu_layers: 33
+threads: 4
+maingpu: 0
+stop_words:
+  - "</s>"
+  - "[INST]"
+  - "[/INST]"
+cutlass: true
+cuda: true
+ggml:
+  no_mul_mat_q: true
+  fp16: true
