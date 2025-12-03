@@ -1,47 +1,91 @@
-# MCP Registry Mirror on Cloudflare (Upgraded)
+# Master MCP Server: An All-in-One AI Development Environment
 
-> **Date:** 2025-09-23  
-> **Author:** CBW + ChatGPT (GPT-5 Thinking)  
-> **Summary:** Public, curlable, cached **mirror** of the official MCP Registry with Cloudflare Workers (API/cache) + Pages (static) + GitHub Actions (cron deploy). Now includes **diff feed**, **trust scores**, and a **search** endpoint with optional Cloudflare Vectorize support.
+This project provides a comprehensive, Docker-based AI development environment that consolidates several powerful open-source tools into a single, easy-to-manage setup. It's designed to be a "master mcp server," giving you everything you need to build, test, and monitor AI applications locally.
 
-## Endpoints
-- `GET /api/mcp/health`
-- `GET /api/mcp/index.json`
-- `GET /api/mcp/servers/{slug}.json`
-- `GET /api/mcp/servers/{slug}.score.json`
-- `GET /api/mcp/install/{slug}.sh`
-- `GET /api/mcp/install/by-tag.sh?tag={tag}`
-- `GET /api/mcp/diff?since=YYYY-MM-DD`
-- `GET /api/mcp/search?q=...`
-- `GET /sitemap.xml`
+## Architecture Overview
 
-## New endpoints & features
-- **Diff feed**: incremental changes since a date (added/removed/updated)
-- **Trust scores**: 0–100, based on GitHub stars/recency/issues, cached in `SCORES_KV`
-- **Search**: keyword search; if **Cloudflare Vectorize** bound as `MCP_VECTOR`, you can switch to semantic
+The server is composed of the following services, orchestrated by Docker Compose:
 
-## Bindings
-- **REGISTRY_KV** – cache of index/server JSON
-- **SCORES_KV** – trust scores
-- **MCP_VECTOR** – *(optional)* Cloudflare Vectorize index
-- **GITHUB_TOKEN** – *(optional)* increases GitHub API rate limit for score computation
+- **LocalAI**: Acts as a local, OpenAI-compatible API for serving a wide range of open-source language models. It comes pre-configured to download and serve free models from OpenRouter, as well as a powerful code-generation model to serve as a local "Copilot."
+- **CrewAI**: A framework for orchestrating autonomous AI agents. This service is set up to use the models served by LocalAI, allowing you to create and deploy AI crews to automate tasks. A sample crew is included to analyze and suggest improvements to this repository.
+- **Qdrant**: A high-performance vector database for building RAG (Retrieval-Augmented Generation) applications and other AI-powered search solutions.
+- **Langfuse**: An open-source observability platform for LLM applications. It allows you to trace, debug, and analyze the performance of your models and agents, giving you deep insights into their behavior.
 
-## Deploy
-```bash
-npm i -g wrangler
-# Edit wrangler.jsonc: set <your_zone_id>, <your-domain>, <your_kv_id>, <your_scores_kv_id>, <your_vectorize_index_name>
-wrangler deploy
+### Text-Based Architecture Diagram
+
+```
++-----------------------------------------------------------------+
+|                        Master MCP Server                        |
+|-----------------------------------------------------------------|
+|                                                                 |
+|   +-----------------+      +-----------------+      +---------+ |
+|   |      User       |<---->|     CrewAI      |<---->| LocalAI | |
+|   | (Developer)     |      | (AI Agents)     |      | (LLMs)  | |
+|   +-----------------+      +-------+---------+      +----+----+ |
+|                                    |                     ^      |
+|                                    v                     |      |
+|   +-----------------+      +-------+---------+      +----+----+ |
+|   |    Langfuse     |<---->|      Qdrant     |      |  Models | |
+|   | (Observability) |      | (Vector DB)     |      | (GGUF)  | |
+|   +-----------------+      +-----------------+      +---------+ |
+|                                                                 |
++-----------------------------------------------------------------+
 ```
 
-## GitHub Actions
-- Hourly deploy + cache warmup. Add `CLOUDFLARE_API_TOKEN`, and optionally `CF_ACCOUNT_ID`, `GITHUB_TOKEN` as repo secrets.
+## Getting Started
 
-## Scripts
-- `scripts/warm_cache.sh` – prefetch common endpoints
-- `scripts/verify_endpoints.sh` – CI checks
-- `scripts/init_and_push.sh` – initialize repo and push to GitHub
+Follow these steps to get the Master MCP Server up and running on your local machine.
 
-## Roadmap
-- Populate Vectorize with embeddings (offline builder action) and flip `/api/mcp/search` to vector mode.
-- Expand `/api/mcp/diff` to paginate multiple records from KV.
-- Add curated tags & categories and richer installers.
+### Prerequisites
+
+- [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/) installed.
+
+### 1. Clone the Repository
+
+```bash
+git clone <repository-url>
+cd <repository-directory>
+```
+
+### 2. Configure Environment Variables
+
+Create a `.env` file by copying the provided example file:
+
+```bash
+cp .env.example .env
+```
+
+Review the `.env` file and change the secret keys for `NEXTAUTH_SECRET` and `SALT_SECRET` for a more secure setup. The other default values are configured to work with the Docker Compose setup.
+
+### 3. Launch the Server
+
+Build and run all the services in detached mode using Docker Compose:
+
+```bash
+docker-compose up -d --build
+```
+
+This command will download the necessary Docker images, build the custom `crewai` service, and start all the containers. The initial startup may take some time as LocalAI downloads the language models.
+
+### 4. Access the Services
+
+Once all the services are running, you can access them as follows:
+
+- **Langfuse UI**: Open your web browser and navigate to `http://localhost:3000`. You can use the Langfuse interface to monitor the traces from your CrewAI agents and other LLM applications.
+- **LocalAI API**: The LocalAI service exposes an OpenAI-compatible API at `http://localhost:8080/v1`. You can use this endpoint to interact with the locally served models.
+- **Qdrant Dashboard**: The Qdrant web UI is available at `http://localhost:6333/dashboard`.
+- **Run the CrewAI Example**: To see the sample CrewAI in action, you can run it with the following command:
+
+  ```bash
+  docker-compose exec crewai python crewai/main.py
+  ```
+
+  This will trigger the repository analysis crew, and you will see the output in your terminal. The traces for this run will also be available in the Langfuse UI.
+
+## Next Steps
+
+With the Master MCP Server running, you can now:
+- **Develop your own AI agents** using CrewAI and the local models.
+- **Build RAG applications** by leveraging Qdrant to store and query vector embeddings.
+- **Monitor and debug** your AI applications with Langfuse.
+- **Experiment with different models** by adding new model configuration files to the `models` directory.
